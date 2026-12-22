@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Online Examination System with Face-Based Proctoring{% endblock %}
+
+{% block content %}
+<section class="hero-grid">
+  <div class="hero-copy">
+    <p class="eyebrow">Round 1 Project Implementation &bull; Karpagam College of Arts &amp; Science</p>
+    <h1 class="hero-title">Online Examination System with Face-Based Proctoring</h1>
+    <p class="hero-subtitle">
+      A web-based examination platform combining objective assessment management,
+      webcam-assisted identity verification, real-time OpenCV face monitoring, timestamped
+      event logging, and automated scoring.
+    </p>
+    <div class="hero-actions">
+      {% if g.user and g.user['role'] == 'admin' %}
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary">Go to Admin Dashboard</a>
+      {% elif g.user %}
+        <a href="{{ url_for('student.dashboard') }}" class="btn btn-primary">Go to My Exams</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Go to Sign In</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-secondary">Register &amp; Enroll Face</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="hero-visual" aria-hidden="true">
+    <div class="hero-orb">
+      <div class="hero-orb-ring"></div>
+      <div class="hero-screen">
+        <div class="hero-person-head"></div>
+        <div class="hero-person-body"></div>
+        <div class="hero-scan-line"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="feature-grid">
+  <article class="card feature-card">
+    <p class="feature-num">01 &bull; Exam Management</p>
+    <h2>Delivery &amp; Timers</h2>
+    <p class="muted">
+      Structured objective question delivery, live countdown timer, auto-save answers,
+      and automatic submission when time expires.
+    </p>
+  </article>
+
+  <article class="card feature-card">
+    <p class="feature-num">02 &bull; Face Monitoring</p>
+    <h2>OpenCV Proctoring</h2>
+    <p class="muted">
+      Pre-exam face verification and continuous webcam checks using YuNet &amp; SFace that
+      flag prolonged face absence, multiple faces, or mismatches for review.
+    </p>
+  </article>
+
+  <article class="card feature-card">
+    <p class="feature-num">03 &bull; Automated Results</p>
+    <h2>Evaluation &amp; Audit</h2>
+    <p class="muted">
+      Instant objective-question scoring paired with a chronological proctoring timeline
+      for human invigilator review.
+    </p>
+  </article>
+</section>
+
+<section class="card workflow-strip mt-md">
+  <p class="eyebrow">Proposed Workflow</p>
+  <div class="workflow-pills">
+    <span>1. Login</span>
+    <span class="arrow">&rarr;</span>
+    <span>2. Face Verification</span>
+    <span class="arrow">&rarr;</span>
+    <span>3. Start Exam</span>
+    <span class="arrow">&rarr;</span>
+    <span>4. Monitor</span>
+    <span class="arrow">&rarr;</span>
+    <span>5. Log Events</span>
+    <span class="arrow">&rarr;</span>
+    <span>6. Submit</span>
+    <span class="arrow">&rarr;</span>
+    <span>7. Evaluate</span>
+  </div>
+</section>
+{% endblock %}

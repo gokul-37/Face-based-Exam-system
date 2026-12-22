@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ attempt['exam_title'] }} — Exam Session{% endblock %}
+
+{% block content %}
+<section class="exam-topbar">
+  <div>
+    <p class="eyebrow">Steps 3–6 &bull; Monitored Examination Session</p>
+    <h1>{{ attempt['exam_title'] }}</h1>
+    <p class="muted">{{ g.user['name'] }} ({{ g.user['email'] }})</p>
+  </div>
+  <div class="exam-status-right">
+    <span class="save-indicator" id="save-status">Auto-save ready</span>
+    <span class="timer-pill mono" id="exam-timer">--:--</span>
+  </div>
+</section>
+
+<div class="exam-warning-banner" id="proctor-warning" hidden role="alert"></div>
+
+<div class="exam-grid">
+  <!-- Main Question Area -->
+  <section class="card question-panel">
+    <div class="palette-row">
+      <span class="palette-label">Question Palette ({{ questions|length }} Questions)</span>
+      <div class="palette-pills" id="question-palette"></div>
+    </div>
+
+    <div class="question-meta">
+      <span class="meta-pill" id="q-counter">Question 1 of {{ questions|length }}</span>
+      <span class="meta-pill" id="q-marks">1 Mark</span>
+    </div>
+
+    <h2 class="exam-question-text" id="q-text"></h2>
+    <div class="exam-options" id="q-options" role="radiogroup"></div>
+
+    <div class="exam-footer">
+      <div class="nav-btns">
+        <button type="button" id="btn-prev" class="btn btn-secondary btn-sm">&larr; Previous</button>
+        <button type="button" id="btn-next" class="btn btn-secondary btn-sm">Next &rarr;</button>
+      </div>
+      <form method="post" action="{{ url_for('student.submit_exam', attempt_id=attempt['id']) }}" id="submit-exam-form" onsubmit="return confirm('Submit your exam now? You cannot change answers after submission.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-primary">Submit Exam</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Right Rail: Live Webcam Preview & Monitoring Log -->
+  <aside class="exam-rail">
+    <section class="card monitor-card">
+      <div class="card-top-row">
+        <h3>Live Face Proctoring</h3>
+        <span class="status-chip {{ 'chip-error' if flag_count >= max_flags - 1 else ('chip-warn' if flag_count > 0 else 'chip-ok') }}" id="flag-chip">
+          Flags: {{ flag_count }} / {{ max_flags }}
+        </span>
+      </div>
+
+      <div class="mini-cam-box">
+        <video id="monitor-video" autoplay playsinline muted></video>
+        <span class="mini-status-pill" id="monitor-badge">Starting camera...</span>
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+      </div>
+
+      <p class="muted small-note" id="monitor-caption">
+        Checks face presence, sideways gaze, identity{% if phone_detection_ready %}, and mobile phones{% endif %}. Exam auto-stops at {{ max_flags }} flags.
+      </p>
+    </section>
+
+    <section class="card log-card">
+      <h3>Monitoring Event Log</h3>
+      <ul class="mini-log" id="mini-log">
+        {% if events %}
+          {% for ev in events %}
+            <li class="log-entry">
+              <strong>{{ ev['event_type']|upper }}</strong>
+              <span class="mono">{{ ev['started_at'][11:19] }}</span>
+              <div>{{ ev['details'] }}</div>
+            </li>
+          {% endfor %}
+        {% else %}
+          <li class="log-entry log-ok">
+            <strong>IDENTITY_VERIFIED</strong>
+            <div>Pre-exam face check passed. Monitoring active.</div>
+          </li>
+        {% endif %}
+      </ul>
+    </section>
+  </aside>
+</div>
+
+<canvas id="monitor-canvas" hidden></canvas>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.EXAM_DATA = {
+    attemptId: {{ attempt['id'] }},
+    questions: {{ questions|tojson }},
+    savedAnswers: {{ saved_answers|tojson }},
+    remainingSeconds: {{ remaining_seconds }},
+    frameIntervalMs: {{ frame_interval_ms }},
+    maxFlags: {{ max_flags }},
+    urls: {
+      saveAnswer: {{ url_for('student.save_answer', attempt_id=attempt['id'])|tojson }},
+      monitorFrame: {{ url_for('student.monitor_frame', attempt_id=attempt['id'])|tojson }},
+      distraction: {{ url_for('student.report_distraction', attempt_id=attempt['id'])|tojson }},
+      cameraOff: {{ url_for('student.report_camera_off', attempt_id=attempt['id'])|tojson }},
+      result: {{ url_for('student.view_result', attempt_id=attempt['id'])|tojson }}
+    }
+  };
+</script>
+<script src="{{ url_for('static', filename='js/exam.js') }}"></script>
+{% endblock %}

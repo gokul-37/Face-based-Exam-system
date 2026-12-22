@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Online Exam &amp; Face Proctoring{% endblock %}
+
+{% block content %}
+<div class="auth-layout">
+  <section class="card auth-card">
+    <p class="eyebrow">Step 1 &bull; Authentication</p>
+    <h1>Sign In</h1>
+    <div class="accent-bar"></div>
+
+    <form method="post" action="{{ url_for('auth.login') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      {% if request.args.get('next') %}
+        <input type="hidden" name="next" value="{{ request.args.get('next') }}" />
+      {% endif %}
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          required
+          autocomplete="email"
+          placeholder="e.g. student@exam.local or admin@exam.local"
+          value="{{ email or '' }}"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          required
+          autocomplete="current-password"
+          placeholder="Enter your password"
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+    </form>
+
+    <p class="auth-switch">
+      New student? <a href="{{ url_for('auth.register') }}">Register &amp; enroll your face</a>
+    </p>
+  </section>
+
+  <aside class="card info-card">
+    <p class="eyebrow">Demo Accounts</p>
+    <h2>Quick Testing Credentials</h2>
+    <p class="muted">Use the seeded accounts below or register a new student with live webcam face capture.</p>
+
+    <div class="demo-card">
+      <span class="role-chip">STUDENT</span>
+      <div class="demo-row"><strong>Email:</strong> <code>student@exam.local</code></div>
+      <div class="demo-row"><strong>Password:</strong> <code>Student@123</code></div>
+      <p class="demo-note">Enroll your face from the student dashboard before taking an exam.</p>
+    </div>
+
+    <div class="demo-card">
+      <span class="role-chip">PROCTOR / ADMIN</span>
+      <div class="demo-row"><strong>Email:</strong> <code>admin@exam.local</code></div>
+      <div class="demo-row"><strong>Password:</strong> <code>Admin@123</code></div>
+      <p class="demo-note">Manage exams, questions, results, and review flagged proctoring logs.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

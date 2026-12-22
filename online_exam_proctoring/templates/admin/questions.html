@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Questions: {{ exam['title'] }} — Admin{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('admin.dashboard') }}">Admin Dashboard</a> / Question Manager</p>
+    <h1>{{ exam['title'] }}</h1>
+    <p class="muted">
+      Duration: <strong>{{ exam['duration_minutes'] }} min</strong> ·
+      Questions: <strong>{{ questions|length }}</strong> ·
+      Total Marks: <strong>{{ total_marks }}</strong>
+    </p>
+  </div>
+  <a href="{{ url_for('admin.edit_exam', exam_id=exam['id']) }}" class="btn btn-secondary">Edit Exam Details</a>
+</section>
+
+<div class="manager-grid">
+  <section class="card">
+    <h2>Add MCQ Question</h2>
+    <form method="post" action="{{ url_for('admin.manage_questions', exam_id=exam['id']) }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="form-group">
+        <label for="question_text">Question</label>
+        <textarea id="question_text" name="question_text" rows="3" required minlength="5" placeholder="Enter the multiple-choice question...">{{ form_data['question_text'] }}</textarea>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="option_a">Option A</label>
+          <input id="option_a" name="option_a" type="text" required value="{{ form_data['option_a'] }}" />
+        </div>
+        <div class="form-group">
+          <label for="option_b">Option B</label>
+          <input id="option_b" name="option_b" type="text" required value="{{ form_data['option_b'] }}" />
+        </div>
+        <div class="form-group">
+          <label for="option_c">Option C</label>
+          <input id="option_c" name="option_c" type="text" required value="{{ form_data['option_c'] }}" />
+        </div>
+        <div class="form-group">
+          <label for="option_d">Option D</label>
+          <input id="option_d" name="option_d" type="text" required value="{{ form_data['option_d'] }}" />
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="correct_option">Correct Option</label>
+          <select id="correct_option" name="correct_option" required>
+            {% for opt in ['A', 'B', 'C', 'D'] %}
+              <option value="{{ opt }}" {% if form_data['correct_option'] == opt %}selected{% endif %}>Option {{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="marks">Marks</label>
+          <input id="marks" name="marks" type="number" min="1" max="100" required value="{{ form_data['marks'] }}" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">+ Add Question</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Existing Questions ({{ questions|length }})</h2>
+    {% if questions %}
+      <div class="question-list">
+        {% for q in questions %}
+          <article class="question-item">
+            <div class="question-item-head">
+              <span class="mono q-badge">Q{{ loop.index }} · {{ q['marks'] }} mark{{ '' if q['marks'] == 1 else 's' }}</span>
+              <div class="actions-cell">
+                <a href="{{ url_for('admin.edit_question', exam_id=exam['id'], question_id=q['id']) }}" class="btn btn-secondary btn-sm">Edit</a>
+                <form method="post" action="{{ url_for('admin.delete_question', exam_id=exam['id'], question_id=q['id']) }}" class="inline-form" onsubmit="return confirm('Delete this question?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </div>
+            </div>
+            <p class="question-item-text">{{ q['question_text'] }}</p>
+            <ul class="option-preview">
+              <li class="{{ 'is-correct' if q['correct_option'] == 'A' else '' }}"><strong>A.</strong> {{ q['option_a'] }}</li>
+              <li class="{{ 'is-correct' if q['correct_option'] == 'B' else '' }}"><strong>B.</strong> {{ q['option_b'] }}</li>
+              <li class="{{ 'is-correct' if q['correct_option'] == 'C' else '' }}"><strong>C.</strong> {{ q['option_c'] }}</li>
+              <li class="{{ 'is-correct' if q['correct_option'] == 'D' else '' }}"><strong>D.</strong> {{ q['option_d'] }}</li>
+            </ul>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No questions yet. Use the form on the left to add MCQ questions.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

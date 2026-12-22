@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Exam Result — {{ attempt['exam_title'] }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Evaluation Complete</p>
+    <h1>{{ attempt['exam_title'] }}</h1>
+    <p class="muted">
+      {% if attempt['status'] == 'terminated' %}
+        This exam was stopped automatically because the maximum limit of 4 proctoring flags was reached.
+      {% elif attempt['status'] == 'auto_submitted' %}
+        Auto-submitted when the server timer expired.
+      {% else %}
+        Submitted successfully.
+      {% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('student.dashboard') }}" class="btn btn-primary">Back to My Exams</a>
+</section>
+
+{% if attempt['status'] == 'terminated' %}
+  <div class="alert alert-error mb-md">
+    <strong>Exam Terminated Automatically (4 / 4 Flags):</strong>
+    Your answers saved up to that point were scored and recorded. A human invigilator will review the flagged events.
+  </div>
+{% endif %}
+
+<div class="stats-grid stats-4">
+  <div class="card stat-card">
+    <span class="stat-label">Score</span>
+    <strong class="stat-value mono">{{ attempt['score'] }} / {{ attempt['total_marks'] }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Percentage</span>
+    <strong class="stat-value mono">
+      {% if attempt['total_marks'] %}
+        {{ ((attempt['score'] / attempt['total_marks']) * 100)|round(1) }}%
+      {% else %}
+        0%
+      {% endif %}
+    </strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Questions Answered</span>
+    <strong class="stat-value mono">{{ answered_count }} / {{ total_questions }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Review Flags Logged</span>
+    <strong class="stat-value mono">{{ flag_count }}</strong>
+  </div>
+</div>
+
+<section class="card mt-md">
+  <h2>Integrity &amp; Review Note</h2>
+  <p class="muted">
+    Automated objective-question evaluation is complete. Any proctoring flags recorded during the session are
+    stored as events for human invigilator review and are never automatic proof of cheating.
+  </p>
+</section>
+{% endblock %}

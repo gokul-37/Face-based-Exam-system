@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}
+  {% if mode == 'enroll' %}Face Registration — 3D Scanner{% else %}Pre-Exam Face Verification — {{ exam['title'] }}{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if mode == 'enroll' %}
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">Biometric Enrollment</p>
+      <h1>3D Face Registration</h1>
+      <div class="accent-bar"></div>
+      <p class="muted">Capture your reference face profile once. Only a numeric SFace embedding is saved—never video or photos.</p>
+    </div>
+    <a href="{{ url_for('student.dashboard') }}" class="btn btn-secondary btn-sm">Back to My Exams</a>
+  </section>
+
+  {% if not models_ready %}
+    <div class="alert alert-warning mb-md">
+      OpenCV YuNet/SFace models are not downloaded yet. Run <code>python scripts/download_models.py</code> first.
+    </div>
+  {% endif %}
+
+  <div class="auth-layout">
+    <section class="card">
+      <h2>Consent &amp; Privacy</h2>
+      <div class="notice-box">
+        <strong>Proctoring Notice:</strong> This examination uses webcam-assisted OpenCV monitoring
+        to check face presence and flag prolonged face absence, multiple faces, or mismatches.
+        Flags indicate events for human review, never automatic proof of cheating.
+      </div>
+
+      <label class="consent-row">
+        <input type="checkbox" id="enroll-consent" {% if g.user['webcam_consent'] %}checked{% endif %} />
+        <span>I consent to webcam-assisted face registration and proctoring during exams.</span>
+      </label>
+
+      <div class="form-group mt-sm">
+        <label for="enroll-upload">Fallback Photo Upload (if testing without webcam)</label>
+        <input type="file" id="enroll-upload" accept="image/*" />
+      </div>
+
+      <div class="scanner-status-msg muted" id="enroll-message">
+        Start the camera to run the guided 5-angle scan (Front, Left, Right, Up, Down), or upload a clear single-face photo.
+      </div>
+
+      <div class="cta-row">
+        <button type="button" id="btn-start-scan" class="btn btn-primary">Start 3D Face Scan</button>
+        <button type="button" id="btn-save-upload" class="btn btn-secondary">Save Uploaded Photo</button>
+      </div>
+
+      {% if next_exam_id %}
+        <div id="enroll-continue-wrap" hidden class="mt-sm">
+          <a href="{{ url_for('student.verify_for_exam', exam_id=next_exam_id) }}" class="btn btn-primary btn-block">
+            Continue to Exam Verification &rarr;
+          </a>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card scanner-card">
+      <div class="card-top-row">
+        <h2>3D Face ID Scanner</h2>
+        <span class="status-chip" id="scanner-badge">Scanner Ready</span>
+      </div>
+
+      <div class="ring-stage">
+        <div class="ring-ticks" id="ring-ticks" aria-hidden="true"></div>
+        <div class="ring-aperture">
+          <video id="enroll-video" autoplay playsinline muted hidden></video>
+          <svg id="ring-placeholder" class="face-wireframe" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6">
+            <ellipse cx="60" cy="60" rx="34" ry="44" stroke-dasharray="4 3" />
+            <ellipse cx="60" cy="60" rx="18" ry="44" opacity="0.5" />
+            <line x1="26" y1="60" x2="94" y2="60" opacity="0.5" />
+            <circle cx="46" cy="52" r="2.2" fill="currentColor" stroke="none" />
+            <circle cx="74" cy="52" r="2.2" fill="currentColor" stroke="none" />
+            <circle cx="60" cy="66" r="2" fill="currentColor" stroke="none" />
+            <circle cx="60" cy="80" r="2" fill="currentColor" stroke="none" />
+          </svg>
+          <div class="ring-prompt-pill" id="ring-prompt">3D Scanner Ready</div>
+        </div>
+      </div>
+
+      <div class="pose-pill-row" id="pose-pills">
+        <span class="pose-pill" data-pose="Front">Front</span>
+        <span class="pose-pill" data-pose="Left">Left</span>
+        <span class="pose-pill" data-pose="Right">Right</span>
+        <span class="pose-pill" data-pose="Up">Up</span>
+        <span class="pose-pill" data-pose="Down">Down</span>
+      </div>
+
+      <div class="thumb-row" id="thumb-row"></div>
+      <p class="muted text-center small-note" id="scan-helper">
+        Click &ldquo;Start 3D Face Scan&rdquo; and gently turn your head through the 5 angles. Exactly one face must be visible.
+      </p>
+    </section>
+  </div>
+
+  <canvas id="capture-canvas" hidden></canvas>
+{% else %}
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">Step 2 &bull; Pre-Exam Identity Check</p>
+      <h1>{{ exam['title'] }}</h1>
+      <div class="accent-bar"></div>
+      <p class="muted">
+        {{ exam['question_count'] }} Questions &bull; {{ exam['duration_minutes'] }} Minutes &bull; Total Marks: {{ exam['total_marks'] }}
+      </p>
+    </div>
+    <a href="{{ url_for('student.dashboard') }}" class="btn btn-secondary btn-sm">Back to My Exams</a>
+  </section>
+
+  {% if not models_ready %}
+    <div class="alert alert-warning mb-md">
+      OpenCV YuNet/SFace models are not downloaded yet. Run <code>python scripts/download_models.py</code> first.
+    </div>
+  {% endif %}
+
+  <div class="auth-layout">
+    <section class="card">
+      <div class="card-top-row">
+        <h2>Live Face Verification</h2>
+        <span class="status-chip" id="verify-cam-badge">Camera Off</span>
+      </div>
+
+      <div class="verify-frame">
+        <video id="verify-video" autoplay playsinline muted></video>
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+        <div class="verify-scan-line" id="verify-scan-line"></div>
+      </div>
+
+      <p class="muted small-note" id="verify-message">
+        Start your camera and click &ldquo;Verify My Face&rdquo; to match your live webcam against your registered profile.
+      </p>
+
+      <div class="cta-row">
+        <button type="button" id="btn-start-cam" class="btn btn-secondary">Start Camera</button>
+        <button type="button" id="btn-verify-face" class="btn btn-primary">Verify My Face</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Consent &amp; Exam Launch</h2>
+      <div class="notice-box">
+        <strong>Proctoring Notice:</strong> This examination uses webcam-assisted OpenCV monitoring to check face presence and flag prolonged face absence or multiple faces. Flags indicate events for human review, not automatic proof of misconduct.
+      </div>
+
+      {% if not has_face %}
+        <div class="alert alert-warning mt-sm">
+          You have not enrolled a reference face yet.
+          <a href="{{ url_for('student.face_enroll_page', exam_id=exam['id']) }}">Enroll now &rarr;</a>
+        </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('student.start_exam', exam_id=exam['id']) }}" class="form-stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <label class="consent-row">
+          <input type="checkbox" id="verify-consent" name="consent" value="1" {% if g.user['webcam_consent'] %}checked{% endif %} required />
+          <span>I consent to webcam-assisted face verification and monitoring during this exam session.</span>
+        </label>
+
+        <div class="form-group">
+          <label for="verify-upload">Optional Upload Verification Photo (if testing without webcam)</label>
+          <input type="file" id="verify-upload" accept="image/*" />
+        </div>
+
+        <button
+          type="submit"
+          id="btn-start-exam"
+          class="btn btn-primary btn-block"
+          {% if not verified_at %}disabled{% endif %}
+        >
+          {% if verified_at %}Start Exam Now{% else %}Start Exam Now (Verify Registered Face First){% endif %}
+        </button>
+      </form>
+    </section>
+  </div>
+
+  <canvas id="capture-canvas" hidden></canvas>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.PROCTOR_PAGE = {
+    mode: {{ mode|tojson }},
+    examId: {{ (exam['id'] if exam else none)|tojson }},
+    alreadyVerified: {{ (true if (mode == 'verify' and verified_at) else false)|tojson }},
+    urls: {
+      checkFace: {{ url_for('student.check_face_frame')|tojson }},
+      registerFace: {{ url_for('student.register_face')|tojson }},
+      verifyFace: {{ (url_for('student.api_verify_face', exam_id=exam['id']) if exam else '')|tojson }},
+      dashboard: {{ url_for('student.dashboard')|tojson }}
+    }
+  };
+</script>
+<script src="{{ url_for('static', filename='js/face_capture.js') }}"></script>
+{% endblock %}

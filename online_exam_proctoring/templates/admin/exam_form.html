@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Create Exam' if mode == 'create' else 'Edit Exam' }} — Admin{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('admin.dashboard') }}">Admin Dashboard</a> / Exam</p>
+    <h1>{{ 'Create New Exam' if mode == 'create' else 'Edit Exam' }}</h1>
+  </div>
+</section>
+
+<section class="card form-card">
+  <form method="post" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <div class="form-group">
+      <label for="title">Exam Title</label>
+      <input
+        id="title"
+        name="title"
+        type="text"
+        required
+        minlength="3"
+        placeholder="e.g., Data Structures Midterm"
+        value="{{ exam['title'] }}"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="description">Description / Instructions</label>
+      <textarea
+        id="description"
+        name="description"
+        rows="3"
+        placeholder="Short summary shown to students before starting."
+      >{{ exam['description'] }}</textarea>
+    </div>
+
+    <div class="form-row-2">
+      <div class="form-group">
+        <label for="duration_minutes">Duration (minutes)</label>
+        <input
+          id="duration_minutes"
+          name="duration_minutes"
+          type="number"
+          min="1"
+          max="300"
+          required
+          value="{{ exam['duration_minutes'] }}"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="is_active">Visibility</label>
+        <select id="is_active" name="is_active">
+          <option value="1" {% if exam['is_active'] %}selected{% endif %}>Active (visible to students)</option>
+          <option value="0" {% if not exam['is_active'] %}selected{% endif %}>Hidden (draft)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ 'Create Exam & Add Questions' if mode == 'create' else 'Save Changes' }}</button>
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

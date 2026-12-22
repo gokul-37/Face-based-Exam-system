@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>{% block title %}Online Exam &amp; Face Proctoring{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-badge" aria-hidden="true">PG</span>
+        <span class="brand-text">
+          <strong>Online Exam &amp; Face Proctoring</strong>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        {% if g.user %}
+          <span class="nav-user">{{ g.user['name'] }}</span>
+          <span class="role-pill">{{ g.user['role']|upper }}</span>
+          {% if g.user['role'] == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">Dashboard</a>
+          {% else %}
+            <a href="{{ url_for('student.dashboard') }}" class="btn btn-secondary btn-sm">My Exams</a>
+          {% endif %}
+          <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="nav-link-plain">Sign In</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Student Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Online Examination System with Face-Based Proctoring &bull; Flask &bull; OpenCV &bull; SQLite</span>
+      <span class="muted">Note: Face-related flags indicate events for human review, not automatic proof of cheating.</span>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Flag Review — {{ attempt['student_name'] }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('admin.dashboard') }}">Admin Dashboard</a> / Attempt Flag Review</p>
+    <h1>{{ attempt['exam_title'] }}</h1>
+    <p class="muted">
+      Student: <strong>{{ attempt['student_name'] }}</strong> ({{ attempt['student_email'] }}) &bull;
+      Score: <strong class="mono">{% if attempt['score'] is not none %}{{ attempt['score'] }} / {{ attempt['total_marks'] }}{% else %}In Progress{% endif %}</strong>
+    </p>
+  </div>
+  <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+</section>
+
+<div class="alert alert-warning mb-md">
+  <strong>Human Review Notice:</strong> Proctoring flags are automated observations logged for invigilator review, never proof of cheating.
+</div>
+
+<div class="stats-grid stats-6">
+  <div class="card stat-card">
+    <span class="stat-label">Face Absent (&ge; 5s)</span>
+    <strong class="stat-value mono">{{ counts.face_absent }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Multiple Faces</span>
+    <strong class="stat-value mono">{{ counts.multiple_faces }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Looking Sideways</span>
+    <strong class="stat-value mono">{{ counts.looking_sideways }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Mobile Phone</span>
+    <strong class="stat-value mono">{{ counts.mobile_phone }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Face Mismatch</span>
+    <strong class="stat-value mono">{{ counts.face_mismatch }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Tab Switch / Distraction</span>
+    <strong class="stat-value mono">{{ counts.tab_switch }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Camera Off</span>
+    <strong class="stat-value mono">{{ counts.camera_off }}</strong>
+  </div>
+</div>
+
+<section class="card mt-md">
+  <h2>Chronological Event Timeline ({{ events|length }})</h2>
+  {% if events %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Event Type</th>
+            <th>Started At (UTC)</th>
+            <th>Ended At (UTC)</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in events %}
+            <tr>
+              <td><span class="status-chip chip-error">{{ ev['event_type']|replace('_', ' ')|title }}</span></td>
+              <td class="mono">{{ ev['started_at'][:19]|replace('T', ' ') }}</td>
+              <td class="mono">{{ ev['ended_at'][:19]|replace('T', ' ') if ev['ended_at'] else 'Active / Exam ended' }}</td>
+              <td>{{ ev['details'] }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No proctoring flags were logged for this attempt.</p>
+  {% endif %}
+</section>
+{% endblock %}

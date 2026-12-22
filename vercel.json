@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/((?!styles\\.css|app\\.js|favicon\\.ico).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

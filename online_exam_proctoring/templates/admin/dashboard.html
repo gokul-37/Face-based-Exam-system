@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Online Exam &amp; Face Proctoring{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Administration</p>
+    <h1>Admin Dashboard</h1>
+    <p class="muted">Signed in as {{ g.user['name'] }} ({{ g.user['email'] }})</p>
+  </div>
+  <a href="{{ url_for('admin.create_exam') }}" class="btn btn-primary">+ Create New Exam</a>
+</section>
+
+<div class="stats-grid">
+  <div class="card stat-card">
+    <span class="stat-label">Registered Students</span>
+    <strong class="stat-value">{{ stats.students }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Exams</span>
+    <strong class="stat-value">{{ stats.exams }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Questions</span>
+    <strong class="stat-value">{{ stats.questions }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Attempts</span>
+    <strong class="stat-value">{{ stats.attempts }}</strong>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Proctor Flags</span>
+    <strong class="stat-value">{{ stats.flags }}</strong>
+  </div>
+</div>
+
+<!-- Exams Management -->
+<section class="card mt-md">
+  <div class="section-head">
+    <div>
+      <h2>Manage Exams</h2>
+      <p class="muted">Create exams, manage MCQ questions, and toggle student visibility.</p>
+    </div>
+  </div>
+
+  {% if exams %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Exam Title</th>
+            <th>Duration</th>
+            <th>Questions</th>
+            <th>Total Marks</th>
+            <th>Status</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for exam in exams %}
+            <tr>
+              <td>
+                <strong>{{ exam['title'] }}</strong>
+                {% if exam['description'] %}
+                  <div class="table-sub">{{ exam['description'] }}</div>
+                {% endif %}
+              </td>
+              <td class="mono">{{ exam['duration_minutes'] }} min</td>
+              <td class="mono">{{ exam['question_count'] }}</td>
+              <td class="mono">{{ exam['total_marks'] }}</td>
+              <td>
+                {% if exam['is_active'] %}
+                  <span class="status-chip chip-ok">Active</span>
+                {% else %}
+                  <span class="status-chip chip-warn">Hidden</span>
+                {% endif %}
+              </td>
+              <td class="text-right actions-cell">
+                <a href="{{ url_for('admin.manage_questions', exam_id=exam['id']) }}" class="btn btn-primary btn-sm">Questions</a>
+                <a href="{{ url_for('admin.edit_exam', exam_id=exam['id']) }}" class="btn btn-secondary btn-sm">Edit</a>
+                <form method="post" action="{{ url_for('admin.delete_exam', exam_id=exam['id']) }}" class="inline-form" onsubmit="return confirm('Delete this exam and all its questions?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p class="muted">No exams created yet.</p>
+      <a href="{{ url_for('admin.create_exam') }}" class="btn btn-primary btn-sm">Create Your First Exam</a>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Student Results & Flag Review -->
+<section class="card mt-md">
+  <div class="section-head">
+    <div>
+      <h2>Student Results &amp; Flag Review</h2>
+      <p class="muted">Inspect automatic scores and review each attempt&rsquo;s proctoring event log.</p>
+    </div>
+  </div>
+
+  {% if results %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Exam</th>
+            <th>Status</th>
+            <th>Score</th>
+            <th>Flags</th>
+            <th class="text-right">Review</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in results %}
+            <tr>
+              <td>
+                <strong>{{ r['student_name'] }}</strong>
+                <div class="table-sub">{{ r['student_email'] }}</div>
+              </td>
+              <td>{{ r['exam_title'] }}</td>
+              <td>
+                {% if r['status'] == 'in_progress' %}
+                  <span class="status-chip chip-warn">In Progress</span>
+                {% elif r['status'] == 'terminated' %}
+                  <span class="status-chip chip-error">Terminated (4 Flags)</span>
+                {% elif r['status'] == 'auto_submitted' %}
+                  <span class="status-chip chip-warn">Auto-Submitted</span>
+                {% else %}
+                  <span class="status-chip chip-ok">Submitted</span>
+                {% endif %}
+              </td>
+              <td class="mono">
+                {% if r['score'] is not none %}
+                  {{ r['score'] }} / {{ r['total_marks'] }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <span class="status-chip {{ 'chip-error' if r['flag_count'] > 0 else 'chip-ok' }} mono">
+                  {{ r['flag_count'] }}
+                </span>
+              </td>
+              <td class="text-right">
+                <a href="{{ url_for('admin.flag_review', attempt_id=r['id']) }}" class="btn btn-secondary btn-sm">Review Flags</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No student attempts recorded yet.</p>
+  {% endif %}
+</section>
+
+<!-- Student Privacy & Face Data Management -->
+<section class="card mt-md">
+  <div class="section-head">
+    <div>
+      <h2>Student Face Data (Privacy Controls)</h2>
+      <p class="muted">Only numeric SFace embeddings are stored. Delete a student&rsquo;s face data anytime on request.</p>
+    </div>
+  </div>
+
+  {% if students %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Consent</th>
+            <th>Face Embedding</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+            <tr>
+              <td>
+                <strong>{{ s['name'] }}</strong>
+                <div class="table-sub">{{ s['email'] }}</div>
+              </td>
+              <td>
+                <span class="status-chip {{ 'chip-ok' if s['webcam_consent'] else 'chip-warn' }}">
+                  {{ 'Granted' if s['webcam_consent'] else 'Pending' }}
+                </span>
+              </td>
+              <td>
+                {% if s['has_face'] %}
+                  <span class="status-chip chip-ok">Stored</span>
+                  <span class="table-sub mono">{{ s['face_updated_at'][:10] }}</span>
+                {% else %}
+                  <span class="status-chip chip-warn">None</span>
+                {% endif %}
+              </td>
+              <td class="text-right">
+                {% if s['has_face'] or s['webcam_consent'] %}
+                  <form method="post" action="{{ url_for('admin.delete_student_face', student_id=s['id']) }}" class="inline-form" onsubmit="return confirm('Delete stored face embedding and reset consent for {{ s['name'] }}?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-danger btn-sm">Delete Face Data</button>
+                  </form>
+                {% else %}
+                  <span class="muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No registered students yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

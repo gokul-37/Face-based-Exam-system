@@ -1,0 +1,11 @@
+# Core web framework & security
+Flask>=3.0,<4.0
+Flask-WTF>=1.2,<2.0
+Werkzeug>=3.0,<4.0
+
+# Computer vision (CPU-only, lightweight for 4 GB RAM laptops)
+opencv-python>=4.8
+numpy>=1.26
+
+# Testing
+pytest>=8.0

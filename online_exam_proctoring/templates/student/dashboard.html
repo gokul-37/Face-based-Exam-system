@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}My Exams — Online Exam &amp; Face Proctoring{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Student Portal</p>
+    <h1>Welcome, {{ g.user['name'] }}</h1>
+    <p class="muted">{{ g.user['email'] }}</p>
+  </div>
+  <div class="head-actions">
+    <span class="status-chip {{ 'chip-ok' if has_face else 'chip-warn' }}">
+      {{ 'Face Profile Enrolled' if has_face else 'Face Profile Pending' }}
+    </span>
+    <a href="{{ url_for('student.face_enroll_page') }}" class="btn btn-primary btn-sm">
+      {{ 'Update Face Profile' if has_face else 'Enroll My Face' }}
+    </a>
+  </div>
+</section>
+
+{% if not models_ready %}
+  <div class="alert alert-warning mb-md">
+    <strong>OpenCV models missing:</strong> Face registration and verification need the YuNet/SFace ONNX files.
+    Run <code>python scripts/download_models.py</code> inside <code>online_exam_proctoring/</code>.
+  </div>
+{% endif %}
+
+<section class="card">
+  <div class="section-head">
+    <div>
+      <h2>Available Exams</h2>
+      <p class="muted">Complete webcam consent and face verification before starting an exam.</p>
+    </div>
+  </div>
+
+  {% if exams %}
+    <div class="exam-card-grid">
+      {% for exam in exams %}
+        <article class="exam-item">
+          <div>
+            <h3>{{ exam['title'] }}</h3>
+            {% if exam['description'] %}
+              <p class="muted">{{ exam['description'] }}</p>
+            {% endif %}
+          </div>
+          <div class="exam-meta">
+            <span class="meta-pill">{{ exam['duration_minutes'] }} min</span>
+            <span class="meta-pill">{{ exam['question_count'] }} questions</span>
+            <span class="meta-pill">{{ exam['total_marks'] }} marks</span>
+          </div>
+          {% if exam['id'] in in_progress_by_exam %}
+            <a href="{{ url_for('student.take_exam', attempt_id=in_progress_by_exam[exam['id']]) }}" class="btn btn-primary btn-sm">
+              Resume Exam
+            </a>
+          {% elif not has_face %}
+            <a href="{{ url_for('student.face_enroll_page', exam_id=exam['id']) }}" class="btn btn-secondary btn-sm">
+              Enroll Face to Start
+            </a>
+          {% else %}
+            <a href="{{ url_for('student.verify_for_exam', exam_id=exam['id']) }}" class="btn btn-primary btn-sm">
+              Verify &amp; Start Exam
+            </a>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">No active exams are available yet. Ask your administrator to publish an exam.</p>
+  {% endif %}
+</section>
+
+<section class="card mt-md">
+  <div class="section-head">
+    <div>
+      <h2>My Exam Attempts</h2>
+      <p class="muted">View your submitted attempts and objective evaluation scores.</p>
+    </div>
+  </div>
+
+  {% if attempts %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Exam</th>
+            <th>Status</th>
+            <th>Score</th>
+            <th>Started</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in attempts %}
+            <tr>
+              <td><strong>{{ a['exam_title'] }}</strong></td>
+              <td>
+                {% if a['status'] == 'in_progress' %}
+                  <span class="status-chip chip-warn">In Progress</span>
+                {% elif a['status'] == 'terminated' %}
+                  <span class="status-chip chip-error">Terminated (4 Flags)</span>
+                {% elif a['status'] == 'auto_submitted' %}
+                  <span class="status-chip chip-warn">Auto-Submitted</span>
+                {% else %}
+                  <span class="status-chip chip-ok">Submitted</span>
+                {% endif %}
+              </td>
+              <td class="mono">
+                {% if a['score'] is not none %}
+                  {{ a['score'] }} / {{ a['total_marks'] }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td class="mono table-sub">{{ a['started_at'][:19]|replace('T', ' ') }}</td>
+              <td class="text-right">
+                {% if a['status'] == 'in_progress' %}
+                  <a href="{{ url_for('student.take_exam', attempt_id=a['id']) }}" class="btn btn-primary btn-sm">Resume</a>
+                {% else %}
+                  <a href="{{ url_for('student.view_result', attempt_id=a['id']) }}" class="btn btn-secondary btn-sm">View Result</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">You haven't attempted any exams yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

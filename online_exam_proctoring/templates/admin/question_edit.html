@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Edit Question — {{ exam['title'] }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">
+      <a href="{{ url_for('admin.dashboard') }}">Admin Dashboard</a> /
+      <a href="{{ url_for('admin.manage_questions', exam_id=exam['id']) }}">{{ exam['title'] }}</a> /
+      Edit Question
+    </p>
+    <h1>Edit MCQ Question</h1>
+  </div>
+</section>
+
+<section class="card form-card">
+  <form method="post" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <div class="form-group">
+      <label for="question_text">Question</label>
+      <textarea id="question_text" name="question_text" rows="3" required minlength="5">{{ question['question_text'] }}</textarea>
+    </div>
+
+    <div class="form-row-2">
+      <div class="form-group">
+        <label for="option_a">Option A</label>
+        <input id="option_a" name="option_a" type="text" required value="{{ question['option_a'] }}" />
+      </div>
+      <div class="form-group">
+        <label for="option_b">Option B</label>
+        <input id="option_b" name="option_b" type="text" required value="{{ question['option_b'] }}" />
+      </div>
+      <div class="form-group">
+        <label for="option_c">Option C</label>
+        <input id="option_c" name="option_c" type="text" required value="{{ question['option_c'] }}" />
+      </div>
+      <div class="form-group">
+        <label for="option_d">Option D</label>
+        <input id="option_d" name="option_d" type="text" required value="{{ question['option_d'] }}" />
+      </div>
+    </div>
+
+    <div class="form-row-2">
+      <div class="form-group">
+        <label for="correct_option">Correct Option</label>
+        <select id="correct_option" name="correct_option" required>
+          {% for opt in ['A', 'B', 'C', 'D'] %}
+            <option value="{{ opt }}" {% if question['correct_option'] == opt %}selected{% endif %}>Option {{ opt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="marks">Marks</label>
+        <input id="marks" name="marks" type="number" min="1" max="100" required value="{{ question['marks'] }}" />
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save Question</button>
+      <a href="{{ url_for('admin.manage_questions', exam_id=exam['id']) }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
