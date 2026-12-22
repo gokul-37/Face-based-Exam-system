@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProctorGuard — Spatial Glass 3D Biometric Proctoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-plane"></div>
+  </div>
+
+  <!-- Top Navigation Shell -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M16 3L27 8.5V16.5C27 22.8 22.3 27.6 16 29.5C9.7 27.6 5 22.8 5 16.5V8.5L16 3Z" stroke="currentColor" stroke-width="2" />
+            <circle cx="16" cy="14.5" r="4" stroke="currentColor" stroke-width="1.8" />
+            <path d="M10.5 22C11.9 19.6 13.8 18.5 16 18.5C18.2 18.5 20.1 19.6 21.5 22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">ProctorGuard</div>
+          <div class="brand-sub">Spatial Glass Biometric Suite</div>
+        </div>
+      </div>
+
+      <nav class="step-nav" aria-label="Session phases">
+        <button type="button" class="step-pill is-active" data-view-target="checkin">
+          <span class="step-num mono">01</span>
+          <span>Check-In</span>
+        </button>
+        <button type="button" class="step-pill" data-view-target="exam">
+          <span class="step-num mono">02</span>
+          <span>Proctored Exam</span>
+        </button>
+        <button type="button" class="step-pill" data-view-target="review">
+          <span class="step-num mono">03</span>
+          <span>Proctor Review</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="global-status-badge" class="status-badge badge-success">
+          <span class="status-dot"></span>
+          <span id="global-status-text">System Ready</span>
+        </span>
+        <button type="button" id="theme-toggle" class="icon-btn" title="Toggle Surface Theme" aria-label="Toggle between alabaster and dark glass theme">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke-linecap="round" />
+          </svg>
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="display:none">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <!-- ==================== VIEW 1: BIOMETRIC CHECK-IN ==================== -->
+    <section id="view-checkin" class="view is-active" aria-labelledby="checkin-heading">
+      <div class="checkin-grid">
+        <!-- Left Hero: 3D Biometric Viewport -->
+        <div class="glass-card biometric-hero">
+          <div class="card-header-row">
+            <div class="eyebrow">
+              <span class="status-dot dot-live"></span>
+              <span>3D Facial Mesh Telemetry</span>
+            </div>
+            <div class="source-toggle" role="group" aria-label="Camera source">
+              <button type="button" id="btn-mode-sim" class="seg-btn is-active">3D Mesh Sim</button>
+              <button type="button" id="btn-mode-cam" class="seg-btn">Live Webcam</button>
+            </div>
+          </div>
+
+          <div class="viewport-stage" id="hero-viewport-stage">
+            <div class="viewport-halo" aria-hidden="true"></div>
+            <div class="viewport-frame" id="hero-tilt-frame">
+              <video id="webcam-video" playsinline autoplay muted class="webcam-layer" hidden></video>
+              <canvas id="mesh-canvas-hero" width="640" height="440" aria-label="Interactive 3D biometric face mesh"></canvas>
+              <div class="orbital-ring ring-outer" aria-hidden="true"></div>
+              <div class="orbital-ring ring-inner" aria-hidden="true"></div>
+              <div class="scan-sweep" id="hero-scan-sweep" aria-hidden="true"></div>
+
+              <div class="reticle-corner tl" aria-hidden="true"></div>
+              <div class="reticle-corner tr" aria-hidden="true"></div>
+              <div class="reticle-corner bl" aria-hidden="true"></div>
+              <div class="reticle-corner br" aria-hidden="true"></div>
+
+              <div class="viewport-hud-top">
+                <span class="hud-chip mono" id="hud-fps">60 FPS</span>
+                <span class="hud-chip mono" id="hud-landmarks">468 PTS</span>
+              </div>
+
+              <div class="viewport-hud-bottom">
+                <div class="hud-match">
+                  <span class="hud-label">Biometric Match</span>
+                  <span class="hud-value mono" id="hero-match-value">--.-%</span>
+                </div>
+                <div class="hud-pose">
+                  <span class="hud-label">Pose Vector</span>
+                  <span class="hud-value mono" id="hero-pose-vector">Y:+0.4° P:-0.2° R:+0.1°</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pose-chips" role="list" aria-label="Biometric environment checks">
+            <div class="pose-chip is-pass" role="listitem" id="chip-centered">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 10l3.2 3.2L15 6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Centered</span>
+            </div>
+            <div class="pose-chip is-pass" role="listitem" id="chip-eyes">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 10l3.2 3.2L15 6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Eyes Tracked</span>
+            </div>
+            <div class="pose-chip is-pass" role="listitem" id="chip-lighting">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 10l3.2 3.2L15 6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Lighting OK</span>
+            </div>
+            <div class="pose-chip is-pass" role="listitem" id="chip-subject">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 10l3.2 3.2L15 6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Single Subject</span>
+            </div>
+          </div>
+
+          <p class="cam-note" id="cam-note">
+            Move your cursor across the reticle to tilt the 3D spatial mesh, or switch to <strong>Live Webcam</strong> for camera preview.
+          </p>
+        </div>
+
+        <!-- Right Panel: Verification Control Card -->
+        <div class="checkin-sidebar">
+          <div class="glass-card intro-card">
+            <div class="section-tag mono">ASSESSMENT #CS-4092</div>
+            <h1 id="checkin-heading" class="display-title">Identity Verification</h1>
+            <p class="body-muted">
+              Complete the 3D biometric scan before launching <strong>Distributed Systems &amp; Cryptography Final</strong>. All telemetry remains transparent throughout the session.
+            </p>
+
+            <div class="info-alert" id="checkin-alert">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v4M12 16h.01" stroke-linecap="round" />
+              </svg>
+              <div>
+                <strong id="checkin-alert-title">Verification Required</strong>
+                <span id="checkin-alert-desc">Run face verification to unlock your proctored exam session.</span>
+              </div>
+            </div>
+
+            <div class="form-stack">
+              <label class="field-group">
+                <span class="field-label">Candidate Name</span>
+                <div class="input-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" stroke-linecap="round" />
+                  </svg>
+                  <input id="input-name" type="text" value="Aarav Mehta" autocomplete="off" />
+                </div>
+              </label>
+
+              <div class="form-row-2">
+                <label class="field-group">
+                  <span class="field-label">Candidate ID</span>
+                  <div class="input-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path d="M7 10h6M7 14h4" stroke-linecap="round" />
+                    </svg>
+                    <input id="input-id" type="text" class="mono" value="PG-8841-IN" autocomplete="off" />
+                  </div>
+                </label>
+
+                <label class="field-group">
+                  <span class="field-label">Exam Access Code</span>
+                  <div class="input-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="5" y="11" width="14" height="10" rx="2" />
+                      <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke-linecap="round" />
+                    </svg>
+                    <input id="input-code" type="text" class="mono" value="EXAM-2026" autocomplete="off" />
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="verify-progress-wrap" id="verify-progress-wrap" hidden>
+              <div class="verify-progress-meta">
+                <span id="verify-progress-label">Mapping 3D facial geometry...</span>
+                <span class="mono" id="verify-progress-pct">0%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="verify-progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="cta-stack">
+              <button type="button" id="btn-verify" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 8V6a2 2 0 0 1 2-2h2M20 8V6a2 2 0 0 0-2-2h-2M4 16v2a2 2 0 0 0 2 2h2M20 16v2a2 2 0 0 1-2 2h-2" stroke-linecap="round" />
+                  <circle cx="12" cy="11" r="3" />
+                  <path d="M8 17c1-1.6 2.4-2.5 4-2.5s3 .9 4 2.5" stroke-linecap="round" />
+                </svg>
+                <span>Launch Face Verification</span>
+              </button>
+
+              <button type="button" id="btn-begin-exam" class="btn btn-secondary" disabled>
+                <span>Begin Proctored Exam</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-card specs-card">
+            <div class="spec-item">
+              <span class="spec-label">Duration</span>
+              <span class="spec-value mono">45:00</span>
+            </div>
+            <div class="spec-divider"></div>
+            <div class="spec-item">
+              <span class="spec-label">Questions</span>
+              <span class="spec-value mono">05</span>
+            </div>
+            <div class="spec-divider"></div>
+            <div class="spec-item">
+              <span class="spec-label">Flag Limit</span>
+              <span class="spec-value mono">04</span>
+            </div>
+            <div class="spec-divider"></div>
+            <div class="spec-item">
+              <span class="spec-label">Protocol</span>
+              <span class="spec-value">Strict Lock</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PROCTORED EXAM ==================== -->
+    <section id="view-exam" class="view" aria-labelledby="exam-title">
+      <!-- Telemetry Strip -->
+      <div class="glass-card telemetry-bar">
+        <div class="telemetry-left">
+          <div class="exam-badge mono">CS-4092</div>
+          <div>
+            <h2 id="exam-title" class="title-md">Distributed Systems &amp; Cryptography Final</h2>
+            <div class="body-xs" id="exam-candidate-line">Candidate: Aarav Mehta · ID PG-8841-IN</div>
+          </div>
+        </div>
+
+        <div class="telemetry-metrics">
+          <div class="metric-box">
+            <span class="metric-label">Remaining</span>
+            <span class="metric-value mono" id="exam-timer">00:45:00</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Match</span>
+            <span class="metric-value mono text-success" id="exam-match">98.4%</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Flags</span>
+            <span class="metric-value mono" id="exam-flags">0 / 4</span>
+          </div>
+          <span class="status-badge badge-success" id="exam-status-badge">
+            <span class="status-dot"></span>
+            <span id="exam-status-text">Monitoring Active</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="exam-layout">
+        <!-- Main Question Panel -->
+        <div class="glass-card question-panel">
+          <div class="question-meta-row">
+            <div class="question-pills" id="question-pills" role="navigation" aria-label="Question navigator"></div>
+            <button type="button" id="btn-mark-review" class="chip-action">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 4h11l-2 4 2 4H5v8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Mark for Review</span>
+            </button>
+          </div>
+
+          <div class="question-body">
+            <div class="question-index mono" id="question-index">QUESTION 01 OF 05 · 20 POINTS</div>
+            <h3 class="question-prompt" id="question-prompt"></h3>
+            <div class="options-list" id="options-list" role="radiogroup"></div>
+          </div>
+
+          <div class="question-footer">
+            <button type="button" id="btn-prev-q" class="btn btn-ghost">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M11 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Previous</span>
+            </button>
+
+            <div class="footer-right">
+              <button type="button" id="btn-next-q" class="btn btn-secondary">
+                <span>Next Question</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button type="button" id="btn-submit-exam" class="btn btn-primary">
+                <span>Submit Assessment</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side Proctoring Rail -->
+        <aside class="proctor-rail">
+          <div class="glass-card mini-cam-card">
+            <div class="mini-cam-head">
+              <span class="label-sm">Live Biometric Feed</span>
+              <span class="mono body-xs text-success" id="mini-confidence">CONF 98.4%</span>
+            </div>
+            <div class="mini-cam-frame" id="mini-cam-frame">
+              <video id="webcam-video-mini" playsinline autoplay muted class="webcam-layer" hidden></video>
+              <canvas id="mesh-canvas-mini" width="320" height="200"></canvas>
+              <div class="mini-reticle" aria-hidden="true"></div>
+              <span class="mini-pill mono" id="mini-pose-pill">LOOKING CENTER</span>
+            </div>
+            <div class="integrity-sim">
+              <div class="label-xs">Test Proctoring Triggers</div>
+              <div class="sim-btn-grid">
+                <button type="button" class="sim-btn" data-trigger="gaze">Head Turned</button>
+                <button type="button" class="sim-btn" data-trigger="tab">Tab Switch</button>
+                <button type="button" class="sim-btn" data-trigger="multi">2nd Face</button>
+                <button type="button" class="sim-btn sim-btn-clear" id="btn-reset-flags">Reset Flags</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card log-card">
+            <div class="log-head">
+              <span class="label-sm">Event Telemetry Log</span>
+              <span class="mono body-xs" id="log-count">0 EVENTS</span>
+            </div>
+            <ul class="event-log" id="event-log" aria-live="polite"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: PROCTOR REVIEW ==================== -->
+    <section id="view-review" class="view" aria-labelledby="review-heading">
+      <div class="review-header glass-card">
+        <div>
+          <div class="section-tag mono">POST-SESSION AUDIT · CS-4092</div>
+          <h2 id="review-heading" class="headline-lg">Proctor Review &amp; Session Integrity</h2>
+          <p class="body-muted" id="review-subtitle">
+            Complete biometric verification record, score breakdown, and timestamped proctoring telemetry.
+          </p>
+        </div>
+        <div class="review-actions">
+          <span class="status-badge badge-success" id="review-decision-badge">
+            <span class="status-dot"></span>
+            <span id="review-decision-text">Pending Review</span>
+          </span>
+          <button type="button" id="btn-clear-session" class="btn btn-primary">Mark Session Cleared</button>
+          <button type="button" id="btn-flag-session" class="btn btn-danger-outline">Flag for Review</button>
+        </div>
+      </div>
+
+      <div class="review-kpi-grid">
+        <div class="glass-card kpi-card">
+          <span class="kpi-label">Assessment Score</span>
+          <span class="kpi-value mono" id="kpi-score">-- / 100</span>
+          <span class="kpi-sub" id="kpi-answered">0 of 5 questions answered</span>
+        </div>
+        <div class="glass-card kpi-card">
+          <span class="kpi-label">Average Face Match</span>
+          <span class="kpi-value mono text-success" id="kpi-match">98.4%</span>
+          <span class="kpi-sub">Continuous 3D mesh tracking</span>
+        </div>
+        <div class="glass-card kpi-card">
+          <span class="kpi-label">Security Flags</span>
+          <span class="kpi-value mono" id="kpi-flags">0 / 4</span>
+          <span class="kpi-sub" id="kpi-lock-note">No security lock triggered</span>
+        </div>
+        <div class="glass-card kpi-card">
+          <span class="kpi-label">Elapsed Duration</span>
+          <span class="kpi-value mono" id="kpi-duration">00:00:00</span>
+          <span class="kpi-sub">Verified start &amp; finish</span>
+        </div>
+      </div>
+
+      <div class="review-detail-grid">
+        <div class="glass-card chart-card">
+          <div class="card-header-row">
+            <h3 class="title-md">Biometric Confidence Timeline</h3>
+            <span class="mono body-xs">THRESHOLD ≥ 85.0%</span>
+          </div>
+          <canvas id="confidence-chart" width="680" height="220" aria-label="Biometric match confidence chart"></canvas>
+        </div>
+
+        <div class="glass-card review-timeline-card">
+          <div class="card-header-row">
+            <h3 class="title-md">Audit Event Log</h3>
+            <button type="button" id="btn-restart-all" class="chip-action">New Session</button>
+          </div>
+          <ul class="event-log event-log-tall" id="review-event-log"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Oxblood Security Lock Overlay -->
+  <div class="lock-overlay" id="lock-overlay" hidden role="alertdialog" aria-modal="true" aria-labelledby="lock-title">
+    <div class="lock-card">
+      <div class="lock-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke-linecap="round" />
+          <circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none" />
+        </svg>
+      </div>
+      <div class="lock-code mono">SECURITY INTERVENTION · FLAGS 4 / 4</div>
+      <h2 id="lock-title" class="headline-md">Proctoring Lock Active</h2>
+      <p class="body-muted">
+        Four integrity flags were recorded during this session. Exam inputs are paused until a proctor clears the lock or you submit for manual review.
+      </p>
+      <div class="lock-actions">
+        <button type="button" id="btn-unlock-clear" class="btn btn-primary">Mark Session Cleared</button>
+        <button type="button" id="btn-lock-submit" class="btn btn-danger-outline">End &amp; Open Review</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-region" id="toast-region" aria-live="assertive"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
